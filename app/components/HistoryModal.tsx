@@ -1,12 +1,12 @@
 "use client";
 import { X, Clock } from "lucide-react";
 import React from "react";
-import { updateLogs } from "../types/event";
+import { updateLog } from "../types/event";
 
 interface HistoryModalProps {
   showHistoryModal: boolean;
   setShowHistoryModal: React.Dispatch<React.SetStateAction<boolean>>;
-  selectedEventHistory: updateLogs[];
+  selectedEventHistory: updateLog[];
 }
 
 const HistoryModal: React.FC<HistoryModalProps> = ({

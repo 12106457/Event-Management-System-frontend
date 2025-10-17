@@ -1,3 +1,4 @@
+"use client";
 import React, { useState } from "react";
 import { Calendar, Clock, Edit, FileText, Users } from "lucide-react";
 import { Event, Profile } from "@/app/types/event";
@@ -7,12 +8,11 @@ import TimezoneSelect, { ITimezone } from "react-timezone-select";
 
 interface EventsListProps {
   events: Event[];
-  setEvents: React.Dispatch<React.SetStateAction<Event[]>>;
   viewTimezone: ITimezone | null;
   setViewTimezone: React.Dispatch<React.SetStateAction<ITimezone | null>>;
   profiles: Profile[];
   handleProfileCreate: (name: string) => void;
-  handleUpdateEvent:(
+  handleUpdateEvent: (
     selectedProfiles: Profile[],
     timezone: string,
     startDate: string,
@@ -25,67 +25,28 @@ interface EventsListProps {
 
 const EventsList: React.FC<EventsListProps> = ({
   events,
-  setEvents,
   viewTimezone,
   setViewTimezone,
   profiles,
   handleProfileCreate,
-  handleUpdateEvent
+  handleUpdateEvent,
 }) => {
-  // Local state for modals
   const [editingEvent, setEditingEvent] = useState<Event | null>(null);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showHistoryModal, setShowHistoryModal] = useState(false);
 
-  console.log("EventsList Rendered with events:", events);
-
-  // Handlers
   const handleEditEvent = (event: Event) => {
     setEditingEvent(event);
     setShowEditModal(true);
   };
 
-
   const handleViewLogs = (event: Event) => {
-     setEditingEvent(event);
+    setEditingEvent(event);
     setShowHistoryModal(true);
   };
 
-  // Format helpers
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    });
-  };
-
-  const formatTime = (dateString: string) => {
-    const date = new Date(dateString);
-    return date.toLocaleTimeString("en-US", {
-      hour: "numeric",
-      minute: "2-digit",
-      hour12: true,
-    });
-  };
-
-  const formatFullDateTime = (dateString: string) => {
-    const date = new Date(dateString);
-    return date
-      .toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-        hour: "numeric",
-        minute: "2-digit",
-        hour12: true,
-      })
-      .replace(",", " at");
-  };
-
   return (
-    <div className=" bg-white shadow rounded-2xl p-6">
+    <div className="bg-white shadow rounded-2xl p-6">
       <div className="max-w-3xl mx-auto">
         {/* Header */}
         <h1 className="text-3xl font-bold text-gray-900 mb-2">Events</h1>
@@ -95,30 +56,30 @@ const EventsList: React.FC<EventsListProps> = ({
           <label className="block text-sm font-medium text-gray-700 mb-2">
             View in Timezone
           </label>
-          {viewTimezone && (
-            <div className="my-4">
-              <TimezoneSelect
-                value={viewTimezone || ""}
-                onChange={(da) => {
-                  console.log(da);
-                  setViewTimezone(da);
-                }}
-              />
-            </div>
-          )}
+          <div className="my-4">
+            <TimezoneSelect
+              value={
+                viewTimezone || {
+                  value: "Asia/Kolkata",
+                  label: "Asia/Kolkata",
+                }
+              }
+              onChange={(tz) => setViewTimezone(tz as ITimezone)}
+            />
+          </div>
         </div>
 
         {/* Events List */}
         {events.length === 0 ? (
-          <div className="bg-white  p-12 text-center">
+          <div className="bg-white p-12 text-center">
             <p className="text-gray-500">No events found</p>
           </div>
         ) : (
           <div className="flex overflow-x-auto space-x-4 pb-2">
             {events.map((event) => (
               <div
-                key={event._id}
-                className="w-full h-full  bg-white rounded-xl border border-gray-300 p-5 hover:shadow-md transition-shadow flex-shrink-0"
+                key={event._id || event.start}
+                className="w-full bg-white rounded-xl border border-gray-300 p-5 hover:shadow-md transition-shadow flex-shrink-0"
               >
                 {/* Profiles */}
                 {event.profiles && event.profiles.length > 0 && (
@@ -168,15 +129,11 @@ const EventsList: React.FC<EventsListProps> = ({
 
                 {/* Metadata */}
                 <div className="text-xs text-gray-400 space-y-1 mb-4">
-                  <div>
-                    Created: {event.createdAt}
-                  </div>
-                  <div>
-                    Updated: {event.updatedAt}
-                  </div>
+                  <div>Created: {event.createdAt}</div>
+                  <div>Updated: {event.updatedAt}</div>
                 </div>
 
-                {/* Action Buttons */}
+                {/* Buttons */}
                 <div className="flex gap-3">
                   <button
                     onClick={() => handleEditEvent(event)}
@@ -214,7 +171,7 @@ const EventsList: React.FC<EventsListProps> = ({
       <HistoryModal
         showHistoryModal={showHistoryModal}
         setShowHistoryModal={setShowHistoryModal}
-        selectedEventHistory={editingEvent ? editingEvent.updateLogs : []}
+        selectedEventHistory={editingEvent?.updateLogs || []}
       />
     </div>
   );

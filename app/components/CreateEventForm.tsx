@@ -24,7 +24,6 @@ const CreateEventForm: React.FC<CreateEventFormProps> = ({
 }) => {
   const [selectedProfiles, setSelectedProfiles] = useState<Profile[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
-  const [inputFocused, setInputFocused] = useState(false);
   const [showDropdown, setShowDropdown] = useState(false);
   const [selectedTimezone, setSelectedTimezone] = useState<ITimezone | null>(
     null
@@ -94,6 +93,13 @@ const CreateEventForm: React.FC<CreateEventFormProps> = ({
         ? prev.filter((p) => p._id !== profile._id)
         : [...prev, profile]
     );
+  };
+
+  const getTimezoneValue = (tz: ITimezone | null | undefined) => {
+    if (!tz) return Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (typeof tz === "string") return tz;
+    const cast = tz as unknown as { value?: string; label?: string };
+    return cast.value ?? cast.label ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
   };
 
   return (
@@ -257,10 +263,10 @@ const CreateEventForm: React.FC<CreateEventFormProps> = ({
       {/* Create Event Button */}
       <button
         onClick={() => {
-          console.log("sadas", selectedTimezone);
+          const tz = getTimezoneValue(selectedTimezone);
           handleCreateEvent(
             selectedProfiles,
-            (selectedTimezone as any).value,
+            tz,
             startDate,
             startTime,
             endDate,

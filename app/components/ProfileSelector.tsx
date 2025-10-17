@@ -6,7 +6,6 @@ interface ProfileSelectorProps {
   showProfileDropdown: boolean;
   setShowProfileDropdown: React.Dispatch<React.SetStateAction<boolean>>;
   profiles: Profile[];
-  setProfiles: React.Dispatch<React.SetStateAction<Profile[]>>;
   searchQuery: string;
   setSearchQuery: React.Dispatch<React.SetStateAction<string>>;
   handleProfileSelect: (profile: Profile) => void;
@@ -18,7 +17,6 @@ const ProfileSelector: React.FC<ProfileSelectorProps> = ({
   showProfileDropdown,
   setShowProfileDropdown,
   profiles,
-  setProfiles,
   searchQuery,
   setSearchQuery,
   handleProfileSelect,

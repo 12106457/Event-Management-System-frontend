@@ -14,14 +14,14 @@ export interface Event {
   end: string;
   createdAt: string;
   updatedAt: string;
-  updateLogs: updateLogs[];
+  updateLogs?: updateLog[];
   // __v: number;
 }
-export interface updateLogs{
+export interface updateLog{
    updatedBy: string,
     message: string,   // add this
-    previousValues?: any,
-    updatedValues?: any,
+    previousValues?: Record<string, unknown>; // instead of any
+    updatedValues?: Record<string, unknown>;  // instead of any
     updatedAt: string
 }
 

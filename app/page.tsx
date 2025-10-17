@@ -3,8 +3,8 @@
 import React, { useEffect, useState } from "react";
 import CreateEventForm from "@/app/components/CreateEventForm";
 import EventsList from "@/app/components/EventsList";
+import ProfileSelector from "@/app/components/ProfileSelector";
 import { Event, Profile } from "@/app/types/event";
-import ProfileSelector from "./components/ProfileSelector";
 import { ITimezone } from "react-timezone-select";
 import dayjs from "dayjs";
 import toast from "react-hot-toast";
@@ -14,87 +14,82 @@ const EventManagementApp: React.FC = () => {
   const [events, setEvents] = useState<Event[]>([]);
   const [viewTimezone, setViewTimezone] = useState<ITimezone | null>(null);
 
-  
   const [selectedProfile, setSelectedProfile] = useState<Profile | null>(null);
   const [showProfileDropdown, setShowProfileDropdown] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 
-  // Fetch profiles from API
+  const API_URL = process.env.NEXT_PUBLIC_API_URL || "";
+
+  /** Initialize timezone safely on client side */
   useEffect(() => {
-    fetchProfiles();
-  }, []);
-
- useEffect(() => {
-    const tzString = Intl.DateTimeFormat().resolvedOptions().timeZone;
-
-    const tzObject = {
+    const tzObject: ITimezone = {
       value: "Asia/Kolkata",
-      label: "(GMT+5:30) Chennai, Kolkata, Mumbai, New Delhi", // optionally a nicer label
-      abbrev: tzString.split('/').pop(), // "Calcutta"
+      label: "(GMT+5:30) Chennai, Kolkata, Mumbai, New Delhi",
+      abbrev: "IST",
     };
-
     setViewTimezone(tzObject);
   }, []);
 
+  /** Fetch profiles from API */
+ 
 
   const fetchProfiles = async () => {
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/profiles`);
+      const res = await fetch(`${API_URL}/api/profiles`);
       const data = await res.json();
       setProfiles(Array.isArray(data) ? data : []);
     } catch (err) {
-      console.log(err);
+      console.error("Failed to fetch profiles:", err);
+    }
+  };
+   useEffect(() => {
+    fetchProfiles();
+  }, []);
+
+  /** Fetch events whenever selected profile or timezone changes */
+  useEffect(() => {
+    if (selectedProfile && viewTimezone) {
+      fetchEvents();
+    }
+  }, [selectedProfile, viewTimezone]);
+
+  const fetchEvents = async () => {
+    if (!selectedProfile || !viewTimezone) return;
+
+    const timezoneValue = typeof viewTimezone === "string" ? viewTimezone : viewTimezone.value;;
+
+    try {
+      const res = await fetch(
+        `${API_URL}/api/events/${selectedProfile._id}?timezone=${timezoneValue}`
+      );
+      const data = await res.json();
+      setEvents(Array.isArray(data) ? data : []);
+      toast.success("Events loaded successfully!");
+    } catch (err) {
+      console.error("Failed to fetch events:", err);
     }
   };
 
- useEffect(() => {
-  if (selectedProfile && viewTimezone) { 
-    fetchEvents();
-  }
-}, [selectedProfile, viewTimezone]);
-
- const fetchEvents = async () => {
-  if (!selectedProfile || !viewTimezone) return;
-
-  // Handle both object and string cases
-  const timezoneValue =
-    typeof viewTimezone === "string" ? viewTimezone : viewTimezone.value;
-
-  console.log("Fetching events for profile:", selectedProfile, "with timezone:", timezoneValue);
-
-  try {
-    const res = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL}/api/events/${selectedProfile?._id}?timezone=${timezoneValue}`
-    );
-    const data = await res.json();
-    setEvents(Array.isArray(data) ? data : []);
-    toast.success("Events loaded successfully!");
-  } catch (err) {
-    console.log(err);
-  }
-};
-
-
-  // Create new profile
+  /** Create new profile */
   const handleProfileCreate = async (name: string) => {
     if (!name.trim()) return;
+
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/profiles`, {
+      const res = await fetch(`${API_URL}/api/profiles`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name }),
       });
       const data = await res.json();
-      // setProfiles((prev) => [...prev, data]);
       toast.success("New profile created!");
       fetchProfiles();
-
     } catch (err) {
-      console.log(err);
+      console.error("Failed to create profile:", err);
+      toast.error("Failed to create profile.");
     }
   };
 
-  // Add new event from CreateEventForm
+  /** Add new event */
   const handleAddEvent = (
     selectedProfiles: Profile[],
     timezone: string,
@@ -105,69 +100,60 @@ const EventManagementApp: React.FC = () => {
   ) => {
     const payload = {
       profiles: selectedProfiles.map((p) => p._id),
-      timezone: timezone,
+      timezone,
       start: `${startDate}T${startTime}`,
       end: `${endDate}T${endTime}`,
     };
-    console.log(payload);
-    fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/events`, {
+
+    fetch(`${API_URL}/api/events`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     })
       .then((res) => res.json())
-      .then((data) => {
+      .then(() => {
         fetchEvents();
         toast.success("Event created successfully!");
       })
-      .catch((err) => {console.log(err);
-      toast.error("Failed to create event.");
-      }
-    );
+      .catch((err) => {
+        console.error("Failed to create event:", err);
+        toast.error("Failed to create event.");
+      });
   };
 
-  const handleUpdateEvent = ( selectedProfiles: Profile[],
+  /** Update existing event */
+  const handleUpdateEvent = (
+    selectedProfiles: Profile[],
     timezone: string,
     startDate: string,
     startTime: string,
     endDate: string,
     endTime: string,
-    eventId: string) => {
-
-    const startISO = dayjs(`${startDate}T${startTime}`).toISOString();
-    const endISO = dayjs(`${endDate}T${endTime}`).toISOString();
+    eventId: string
+  ) => {
     const payload = {
       profiles: selectedProfiles.map((p) => p._id),
-      timezone: timezone,
-      start: startISO,
-      end: endISO,
-      updatedBy: selectedProfile?._id || "Unknown"
+      timezone,
+      start: dayjs(`${startDate}T${startTime}`).toISOString(),
+      end: dayjs(`${endDate}T${endTime}`).toISOString(),
+      updatedBy: selectedProfile?._id || "Unknown",
     };
-    console.log(payload);
-    fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/events/${eventId}`, {
+
+    fetch(`${API_URL}/api/events/${eventId}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     })
       .then((res) => res.json())
-      .then((data) => {
-        fetchEvents();
-      })
-      .catch((err) => console.log(err));
+      .then(() => fetchEvents())
+      .catch((err) => console.error("Failed to update event:", err));
   };
 
-
-  
-  
- 
-
-  
-
   return (
-    <div className=" bg-[#f6f7f9] p-8">
+    <div className="bg-[#f6f7f9] p-8">
       <div className="max-w-7xl mx-auto">
         {/* Header */}
-         <div className="flex justify-between items-start mb-8">
+        <div className="flex justify-between items-start mb-8">
           <div>
             <h1 className="text-3xl font-bold text-gray-900">Event Management</h1>
             <p className="text-gray-500 mt-1">
@@ -175,13 +161,12 @@ const EventManagementApp: React.FC = () => {
             </p>
           </div>
 
-          {/* Single Profile Selector */}
+          {/* Profile Selector */}
           <ProfileSelector
             selectedProfile={selectedProfile}
             showProfileDropdown={showProfileDropdown}
             setShowProfileDropdown={setShowProfileDropdown}
             profiles={profiles}
-            setProfiles={setProfiles}
             searchQuery={searchQuery}
             setSearchQuery={setSearchQuery}
             handleProfileSelect={setSelectedProfile}
@@ -199,7 +184,6 @@ const EventManagementApp: React.FC = () => {
 
           <EventsList
             events={events}
-            setEvents={setEvents}
             viewTimezone={viewTimezone}
             setViewTimezone={setViewTimezone}
             profiles={profiles}

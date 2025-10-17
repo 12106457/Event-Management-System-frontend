@@ -43,27 +43,33 @@ const EditEventModal: React.FC<EditEventModalProps> = ({
   profiles,
   handleProfileCreate
 }) => {
-  if (!showEditModal || !editingEvent) return null;
+ 
 
-  const [selectedProfiles, setSelectedProfiles] = useState<Profile[]>(editingEvent.profiles || []);
-  const [selectedTimezone, setSelectedTimezone] = useState<ITimezone>({
-    value: editingEvent.timezone,
-    label: editingEvent.timezone
-  });
-
-  const { date: startD, time: startT } = parseDateForInput(editingEvent.start);
-  const { date: endD, time: endT } = parseDateForInput(editingEvent.end);
-
-  const [startDate, setStartDate] = useState(startD);
-  const [startTime, setStartTime] = useState(startT);
-  const [endDate, setEndDate] = useState(endD);
-  const [endTime, setEndTime] = useState(endT);
-
-  const dropdownRef = useRef<HTMLDivElement>(null);
+  const [selectedProfiles, setSelectedProfiles] = useState<Profile[]>([]);
+  const [selectedTimezone, setSelectedTimezone] = useState<ITimezone>({ value: "", label: "" });
+  const [startDate, setStartDate] = useState("");
+  const [startTime, setStartTime] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [endTime, setEndTime] = useState("");
   const [showDropdown, setShowDropdown] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [showAddProfileInput, setShowAddProfileInput] = useState(false);
   const [newProfileName, setNewProfileName] = useState("");
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (editingEvent) {
+      // set values when editingEvent changes
+      setSelectedProfiles(editingEvent.profiles || []);
+      setSelectedTimezone({ value: editingEvent.timezone, label: editingEvent.timezone });
+      const { date: startD, time: startT } = parseDateForInput(editingEvent.start);
+      const { date: endD, time: endT } = parseDateForInput(editingEvent.end);
+      setStartDate(startD);
+      setStartTime(startT);
+      setEndDate(endD);
+      setEndTime(endT);
+    }
+  }, [editingEvent]);
 
   const filteredProfiles = Array.isArray(profiles)
     ? profiles.filter((p) => p.name.toLowerCase().includes(searchQuery.toLowerCase()))
@@ -77,29 +83,26 @@ const EditEventModal: React.FC<EditEventModalProps> = ({
     );
   };
 
+  const getTimezoneValue = (tz: ITimezone | null | undefined) => {
+    if (!tz) return editingEvent?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (typeof tz === "string") return tz;
+    const cast = tz as unknown as { value?: string; label?: string };
+    return cast.value ?? cast.label ?? editingEvent?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+  };
+
   const handleSave = () => {
     handleUpdateEvent(
       selectedProfiles,
-      (selectedTimezone as any)?.value || editingEvent?.timezone,
+      getTimezoneValue(selectedTimezone),
       startDate,
       startTime,
       endDate,
       endTime,
-      editingEvent._id
+      editingEvent?._id||""
     );
     setShowEditModal(false);
   };
 
-  const formatDate = (dateStr: string) => {
-    const date = new Date(dateStr);
-    const months = ["January", "February", "March", "April", "May", "June", 
-                    "July", "August", "September", "October", "November", "December"];
-    const day = date.getDate();
-    const suffix = day === 1 || day === 21 || day === 31 ? "st" : 
-                   day === 2 || day === 22 ? "nd" : 
-                   day === 3 || day === 23 ? "rd" : "th";
-    return `${months[date.getMonth()]} ${day}${suffix}, ${date.getFullYear()}`;
-  };
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -110,6 +113,8 @@ const EditEventModal: React.FC<EditEventModalProps> = ({
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
+
+   if (!showEditModal || !editingEvent) return null;
 
   return (
     <div className="fixed inset-0 bg-black/50 bg-opacity-50 flex justify-center items-center z-50">
