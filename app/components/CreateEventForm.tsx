@@ -272,6 +272,14 @@ const CreateEventForm: React.FC<CreateEventFormProps> = ({
             endDate,
             endTime
           );
+         // Reset all form fields
+          setStartDate("");
+          setStartTime("");
+          setEndDate("");
+          setEndTime("");
+          setSelectedProfiles([]); // ✅ reset selected profiles
+          // setSelectedTimezone(null); // optional, reset timezone
+          setSearchQuery(""); // optional, clear search input
         }}
         className="bg-[#946fda] text-white px-4 py-2 rounded w-full mt-4"
       >
